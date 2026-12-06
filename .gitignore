@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# runtime state (per-machine, must never be committed)
+patch_state.json
+gui_error.log
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
