@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.0.1 — 2026-12-06
+
+**修复：打包成窗口版 exe 后，日志一调用就抛 `'NoneType' object has no attribute 'flush'`。**
+
+- 原因：PyInstaller `--windowed` 构建里 `sys.stdout` 是 `None`，
+  而 `log()` 结尾无条件调用 `sys.stdout.flush()`。
+  异常发生在连接游戏的第一步（`attached pid=…` 那行），所以 **exe 版本实际上从未成功工作过**；
+  v1.0.0 里看到的「补丁已生效」是之前用命令行工具打上的，exe 只是接管了现成状态。
+- 修复：`log()` 改为「有 stdout 才写、且 flush 取不到就跳过」；
+  窗口程序启动时若 `sys.stdout/stderr` 为 `None`，替换成写入
+  `%LOCALAPPDATA%\ScarletNexusExchange\gui_stdout.log` / `gui_stderr.log` 的占位流。
+- 附带：所有日志同时追加到 `%LOCALAPPDATA%\ScarletNexusExchange\history.log`，便于排查。
+- 验证方式改为**干净状态**：先 `off`（不留下状态文件），再启动 exe，
+  确认是 exe 自己完成定位 + 打补丁 + 写状态文件。
+
 ## v1.0.0 — 2026-12-06
 
 首个公开版本。交付范围：**无视交换的材料需求（判定放行）**。

@@ -16,6 +16,41 @@ sys.path.insert(0, HERE)
 from snx_core import SnxProcess, SnxError          # noqa: E402
 from snx_exchange import ExchangePatch, PatchError, DATA_DIR  # noqa: E402
 
+
+class _Sink(object):
+    """Stand-in for sys.stdout / sys.stderr in a windowed (no console) build.
+
+    Without this, any stray print() raises AttributeError on a None stream.
+    """
+
+    def __init__(self, path):
+        self.path = path
+
+    def write(self, text):
+        if not text:
+            return 0
+        try:
+            with open(self.path, 'a', encoding='utf-8') as f:
+                f.write(text)
+        except OSError:
+            pass
+        return len(text)
+
+    def isatty(self):
+        return False
+
+    def flush(self):
+        pass
+
+    def close(self):
+        pass
+
+
+if sys.stdout is None:
+    sys.stdout = _Sink(os.path.join(DATA_DIR, 'gui_stdout.log'))
+if sys.stderr is None:
+    sys.stderr = _Sink(os.path.join(DATA_DIR, 'gui_stderr.log'))
+
 BG = '#12121a'
 CARD = '#1d1d27'
 CARD2 = '#262633'
@@ -187,7 +222,6 @@ class App(object):
         if self.wanted:
             if not self.patch.applied:
                 try:
-                    self.patch.locate()
                     self.patch.enable()
                     self.say('已开启：交换时不再检查材料')
                 except (PatchError, SnxError) as exc:

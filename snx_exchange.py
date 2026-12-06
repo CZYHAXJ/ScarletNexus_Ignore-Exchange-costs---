@@ -90,9 +90,34 @@ class PatchError(RuntimeError):
     pass
 
 
+def _write_stdout(line):
+    """Write one line to stdout if there is a usable one.
+
+    In a PyInstaller --windowed build sys.stdout is None, and older builds did
+    `sys.stdout.flush()` unconditionally, which crashed every log() call.
+    """
+    out = getattr(sys, 'stdout', None)
+    if out is None:
+        return
+    try:
+        out.write(line + '\n')
+        flush = getattr(out, 'flush', None)
+        if flush is not None:
+            flush()
+    except Exception:
+        pass
+
+
 def log(msg):
-    print('[%s] %s' % (time.strftime('%H:%M:%S'), msg))
-    sys.stdout.flush()
+    line = '[%s] %s' % (time.strftime('%H:%M:%S'), msg)
+    _write_stdout(line)
+    try:
+        with open(os.path.join(DATA_DIR, 'history.log'), 'a',
+                  encoding='utf-8') as f:
+            f.write(line + '\n')
+    except OSError:
+        pass
+    return line
 
 
 class ExchangePatch(object):
